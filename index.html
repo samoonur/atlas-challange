@@ -11,23 +11,63 @@
   <script src="https://unpkg.com/topojson-client@3"></script>
   <style>
     :root {
-      --sky-top: #5ec8f2; --sky-bot: #2b8fd6; --coral: #ff595e; --coral-dark: #d9383e;
-      --mint: #06d6a0; --grape: #5b52f0; --sun: #ffbe0b; --ink: #1d2d44;
-      --muted: #52637a; --card: #ffffff; --shadow: 0 12px 30px rgba(20, 48, 84, 0.22);
+      --sky-top: #5ec8f2;
+      --sky-bot: #2b8fd6;
+      --coral: #ff595e;
+      --coral-dark: #d9383e;
+      --mint: #06d6a0;
+      --grape: #5b52f0;
+      --sun: #ffbe0b;
+      --ink: #1d2d44;
+      --muted: #52637a;
+      --card: #ffffff;
+      --shadow: 0 12px 30px rgba(20, 48, 84, 0.22);
     }
-    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; user-select: none; }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+      user-select: none;
+    }
+
     html, body {
-      margin: 0; padding: 0; width: 100%; height: 100%; overflow: hidden;
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
       background: linear-gradient(180deg, var(--sky-top) 0%, var(--sky-bot) 100%);
-      font-family: 'Plus Jakarta Sans', system-ui, sans-serif; color: var(--ink);
-      touch-action: none; font-variant-numeric: tabular-nums;
+      font-family: 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
+      color: var(--ink);
+      touch-action: none;
+      font-variant-numeric: tabular-nums;
     }
+
     #stage { position: fixed; inset: 0; width: 100vw; height: 100vh; }
     svg { width: 100%; height: 100%; display: block; cursor: grab; }
-    svg.dragging { cursor: grabbing; }
-    .land { stroke: rgba(29, 45, 68, 0.28); stroke-linejoin: round; vector-effect: non-scaling-stroke; stroke-width: 0.95px; }
+    svg:active { cursor: grabbing; }
+
+    .land {
+      stroke: rgba(29, 45, 68, 0.28);
+      stroke-linejoin: round;
+      vector-effect: non-scaling-stroke;
+      stroke-width: 0.95px;
+    }
     .sphere { fill: rgba(255, 255, 255, 0.14); stroke: rgba(255, 255, 255, 0.45); stroke-width: 1.8px; }
     .graticule { fill: none; stroke: rgba(255, 255, 255, 0.2); stroke-width: 0.75px; vector-effect: non-scaling-stroke; }
+
+    @keyframes popIn {
+      0% { opacity: 0; transform: translateY(16px) scale(0.88); }
+      70% { opacity: 1; transform: translateY(-3px) scale(1.02); }
+      100% { opacity: 1; transform: translateY(0) scale(1); }
+    }
+    @keyframes flagDrop {
+      0% { transform: translateY(-18px) rotate(-10deg) scale(0.75); }
+      55% { transform: translateY(0) rotate(5deg) scale(1.05); }
+      80% { transform: translateY(0) rotate(-2deg) scale(0.99); }
+      100% { transform: translateY(0) rotate(0deg) scale(1); }
+    }
+    .flag-drop { transform-origin: 0px 0px; animation: flagDrop 0.42s cubic-bezier(.22, 1.28, .36, 1) both; }
 
     #hud {
       position: fixed; top: max(10px, env(safe-area-inset-top)); left: 0; right: 0; z-index: 20;
@@ -35,23 +75,33 @@
     }
     .target-bubble {
       pointer-events: auto; background: var(--card); border-radius: 22px; padding: 10px 22px 12px;
-      text-align: center; box-shadow: var(--shadow), 0 0 0 4px rgba(255,255,255,0.55); min-width: min(88vw, 340px);
+      text-align: center; box-shadow: var(--shadow), 0 0 0 4px rgba(255, 255, 255, 0.55);
+      min-width: min(88vw, 336px); animation: popIn 0.3s ease both;
     }
-    .round-tag { font-size: 11px; letter-spacing: 0.12em; text-transform: uppercase; color: var(--grape); font-weight: 800; }
-    #city-name { font-family: 'Baloo 2', sans-serif; font-size: clamp(24px, 6.2vw, 34px); font-weight: 800; line-height: 1.08; }
+    .round-tag { font-size: 11px; letter-spacing: 0.14em; text-transform: uppercase; color: var(--grape); font-weight: 800; }
+    #city-name {
+      font-family: 'Baloo 2', 'Plus Jakarta Sans', sans-serif;
+      font-size: clamp(24px, 6.2vw, 34px); font-weight: 800; line-height: 1.08; color: var(--ink); margin-top: 1px;
+    }
     #country-badge {
       display: inline-block; margin-top: 5px; padding: 3px 13px; border-radius: 999px;
-      background: linear-gradient(90deg, #ff758f, var(--coral)); color: #fff; font-size: 13.5px; font-weight: 700;
+      background: linear-gradient(90deg, #ff758f, var(--coral)); color: #fff;
+      font-size: clamp(12.5px, 3.3vw, 15px); font-weight: 700;
+      box-shadow: 0 4px 10px rgba(255, 89, 94, 0.28);
     }
     .pill-row { display: flex; gap: 8px; pointer-events: auto; }
-    .pill { background: rgba(255,255,255,0.95); border-radius: 999px; padding: 5px 13px; font-size: 13.5px; font-weight: 800; box-shadow: 0 6px 16px rgba(20,48,84,0.16); }
+    .pill {
+      background: rgba(255, 255, 255, 0.95); border-radius: 999px; padding: 5px 13px;
+      font-size: 13.5px; font-weight: 800; color: var(--ink);
+      box-shadow: 0 6px 16px rgba(20, 48, 84, 0.18);
+    }
     .pill.danger { background: var(--coral); color: #fff; }
-    .pill-btn { border: none; cursor: pointer; color: var(--grape); }
 
     #mute-btn {
       position: fixed; top: max(10px, env(safe-area-inset-top)); right: 12px; z-index: 30;
-      width: 40px; height: 40px; border-radius: 50%; border: 3px solid rgba(255,255,255,0.85);
-      background: var(--sun); font-size: 18px; cursor: pointer; box-shadow: 0 6px 16px rgba(20,48,84,0.18);
+      width: 40px; height: 40px; border-radius: 50%; border: 3px solid rgba(255, 255, 255, 0.85);
+      background: var(--sun); color: var(--ink); font-size: 18px; cursor: pointer;
+      box-shadow: 0 6px 16px rgba(20, 48, 84, 0.22);
     }
 
     #bottom-popup {
@@ -60,180 +110,325 @@
     }
     .popup-card {
       pointer-events: auto; background: var(--card); border-radius: 24px; padding: 14px 20px 16px;
-      width: min(92vw, 364px); text-align: center; box-shadow: var(--shadow), 0 0 0 4px rgba(255,255,255,0.65);
+      width: min(92vw, 364px); text-align: center; box-shadow: var(--shadow), 0 0 0 4px rgba(255, 255, 255, 0.65);
+      animation: popIn 0.28s cubic-bezier(.22, 1.25, .36, 1) both;
     }
     .popup-km {
-      display: inline-block; font-family: 'Baloo 2', sans-serif; font-size: 32px; font-weight: 800;
-      padding: 4px 16px; border-radius: 16px; background: linear-gradient(135deg, #eef2ff, #e0e7ff);
-      color: #3730a3; border: 2px solid rgba(91,82,240,0.22);
+      display: inline-block;
+      font-family: 'Baloo 2', 'Plus Jakarta Sans', sans-serif;
+      font-size: 32px; font-weight: 800; line-height: 1.05;
+      padding: 4px 16px; border-radius: 16px;
+      background: linear-gradient(135deg, #eef2ff, #e0e7ff);
+      color: #3730a3;
+      border: 2px solid rgba(91, 82, 240, 0.22);
     }
-    .popup-sub { display: flex; justify-content: center; gap: 8px; margin: 8px 0 12px; font-size: 14px; font-weight: 700; color: var(--muted); }
-    .pts-chip { background: #ecfdf5; color: #047857; padding: 2px 10px; border-radius: 999px; font-weight: 800; }
+    .popup-sub {
+      display: flex; align-items: center; justify-content: center; gap: 8px;
+      margin: 8px 0 12px; font-size: 14px; font-weight: 700; color: var(--muted);
+    }
+    .pts-chip {
+      background: #ecfdf5; color: #047857; padding: 2px 10px; border-radius: 999px; font-weight: 800;
+    }
+
+    .btn-fun {
+      font-family: 'Plus Jakarta Sans', sans-serif;
+      font-size: 15.5px; font-weight: 800; padding: 12px 24px;
+      border-radius: 999px; border: none; background: linear-gradient(180deg, var(--mint), #04b486);
+      color: #092922; cursor: pointer; box-shadow: 0 8px 20px rgba(6, 214, 160, 0.34);
+    }
+    .btn-coral { background: linear-gradient(180deg, #ff758f, var(--coral)); color: #fff; box-shadow: 0 8px 20px rgba(255, 89, 94, 0.34); }
 
     .backdrop {
-      position: fixed; inset: 0; z-index: 40; background: rgba(24, 58, 102, 0.52);
-      backdrop-filter: blur(6px); display: flex; align-items: center; justify-content: center; padding: 14px;
+      position: fixed; inset: 0; z-index: 40; background: rgba(24, 58, 102, 0.48);
+      backdrop-filter: blur(6px); display: flex; align-items: center; justify-content: center; padding: 18px;
     }
     .backdrop.hidden { display: none; }
+
     .sheet {
-      width: 100%; max-width: 410px; max-height: 88vh; overflow-y: auto; background: var(--card);
-      border-radius: 26px; padding: 24px 20px; text-align: center; box-shadow: 0 24px 54px rgba(15,36,66,0.35);
+      width: 100%; max-width: 390px; background: var(--card); border-radius: 26px; padding: 26px 22px;
+      text-align: center; box-shadow: 0 24px 54px rgba(15, 36, 66, 0.35), 0 0 0 5px rgba(255, 255, 255, 0.6);
+      animation: popIn 0.3s ease both;
     }
-    .sheet h1 { font-family: 'Baloo 2', sans-serif; font-size: 30px; margin: 0 0 4px; }
-    .sub-copy { color: var(--muted); font-size: 13.5px; font-weight: 700; margin: 0 0 16px; }
-    .field { max-width: 260px; margin: 0 auto 14px; text-align: left; }
-    .field input { width: 100%; padding: 11px 14px; border-radius: 14px; border: 2px solid #dbeafe; font-weight: 700; font-size: 14px; }
-    .btn-fun {
-      font-family: 'Plus Jakarta Sans', sans-serif; font-size: 15px; font-weight: 800; padding: 12px 26px;
-      border-radius: 999px; border: none; background: linear-gradient(180deg, var(--mint), #04b486); color: #092922; cursor: pointer;
-      box-shadow: 0 6px 0 #038c68;
+    .sheet h1 { font-family: 'Baloo 2', 'Plus Jakarta Sans', sans-serif; font-size: 31px; font-weight: 800; margin: 0 0 6px; color: var(--ink); }
+    .sheet p { margin: 0 0 16px; color: var(--muted); font-size: 15px; font-weight: 600; }
+
+    .field { max-width: 270px; margin: 0 auto 18px; text-align: left; }
+    .field label { display: block; font-size: 12px; font-weight: 800; color: var(--grape); margin-bottom: 5px; }
+    .field input {
+      width: 100%; padding: 11px 15px; border-radius: 15px; border: 2px solid #dbeafe;
+      background: #f8fbff; font-family: 'Plus Jakarta Sans', sans-serif; font-size: 16px; font-weight: 700; color: var(--ink); outline: none;
     }
-    .btn-fun:active { transform: translateY(3px); box-shadow: 0 3px 0 #038c68; }
-    .btn-coral { background: linear-gradient(180deg, #ff758f, var(--coral)); color: #fff; box-shadow: 0 6px 0 var(--coral-dark); }
-    .btn-coral:active { transform: translateY(3px); box-shadow: 0 3px 0 var(--coral-dark); }
-    .lb-box { margin-top: 16px; text-align: left; background: #f8fafc; border-radius: 16px; padding: 10px 14px; font-size: 13px; }
-    .lb-row { display: flex; justify-content: space-between; padding: 4px 0; border-bottom: 1px dashed #e2e8f0; font-weight: 700; }
-    .lb-row:last-child { border-bottom: none; }
-    .flag-drop { transform-origin: 0px 0px; animation: flagDrop 0.42s cubic-bezier(.22, 1.28, .36, 1) both; }
-    @keyframes flagDrop { 0% { transform: translateY(-18px) rotate(-10deg) scale(0.75); } 100% { transform: translateY(0) rotate(0) scale(1); } }
+    .field input:focus { border-color: var(--grape); }
+
+    .score-hero { background: linear-gradient(135deg, #eef2ff, #e0f2fe); border-radius: 20px; padding: 14px; margin: 12px 0; }
+    .score-big { font-family: 'Baloo 2', 'Plus Jakarta Sans', sans-serif; font-size: 36px; font-weight: 800; color: var(--ink); }
+    .score-badge { font-size: 16px; font-weight: 800; color: var(--grape); margin-top: 2px; }
+
+    .board { max-height: 150px; overflow-y: auto; text-align: left; margin-top: 10px; border-top: 2px dashed #e2e8f0; padding-top: 8px; }
+    .board-row { display: flex; justify-content: space-between; padding: 6px 4px; font-size: 14.5px; font-weight: 700; border-bottom: 1px solid #f1f5f9; }
+
+    .confetti {
+      position: fixed; top: -12px; z-index: 36; width: 10px; height: 14px; border-radius: 3px; pointer-events: none;
+      animation: fall 1.5s ease-in forwards;
+    }
+    @keyframes fall { to { transform: translateY(105vh) rotate(540deg); opacity: 0; } }
+
+    #loading {
+      position: fixed; inset: 0; display: flex; align-items: center; justify-content: center;
+      font-family: 'Baloo 2', 'Plus Jakarta Sans', sans-serif; font-size: 20px; font-weight: 700; color: #fff; pointer-events: none;
+    }
   </style>
 </head>
 <body>
-  <div id="stage"><svg id="map"></svg></div>
+  <div id="stage">
+    <div id="loading">Dünya hazırlanıyor… 🌍</div>
+    <svg id="map"></svg>
+  </div>
+
   <button id="mute-btn" type="button" aria-label="Ses">🔊</button>
 
   <div id="hud">
     <div class="target-bubble">
-      <div class="round-tag" id="round-tag">TUR 1 / 10</div>
+      <div class="round-tag" id="round-tag">TUR 1 / 10 · TEK DOKUNUŞ</div>
       <div id="city-name">—</div>
       <div id="country-badge">—</div>
     </div>
     <div class="pill-row">
       <div class="pill" id="score-pill">⭐ 0</div>
       <div class="pill" id="timer-pill">⏱ 20s</div>
-      <button class="pill pill-btn" id="reset-view-btn" type="button">Dünya</button>
     </div>
   </div>
 
   <div id="bottom-popup">
     <div class="popup-card">
       <div class="popup-km" id="popup-km">0 km</div>
-      <div class="popup-sub"><span id="popup-mood">—</span><span class="pts-chip" id="popup-pts">+0 puan</span></div>
-      <button class="btn-fun" id="next-btn" type="button">Sıradaki →</button>
+      <div class="popup-sub">
+        <span id="popup-mood">İsabetli!</span>
+        <span class="pts-chip" id="popup-pts">+0 puan</span>
+      </div>
+      <button class="btn-fun" id="next-btn" type="button">Sıradaki Şehir →</button>
     </div>
   </div>
 
   <div class="backdrop" id="start-modal">
     <div class="sheet">
       <h1>Atlas Challenge</h1>
-      <p class="sub-copy">250 dünya şehrinden 10 turluk klasik harita yarışı</p>
-      <div class="field"><input id="name-input" type="text" maxlength="20" placeholder="Rumuzun" /></div>
-      <button class="btn-fun btn-coral" id="start-btn" type="button">Oyuna Başla 🚀</button>
-      <div class="lb-box" id="lb-box"></div>
+      <p>Haritada şehre dokun, bayrak anında dikilsin. Hedef: en az kilometre.</p>
+      <div class="field">
+        <label for="name-input">İsim veya Rumuz</label>
+        <input id="name-input" type="text" maxlength="20" placeholder="Rumuzun" />
+      </div>
+      <button class="btn-fun btn-coral" id="start-btn" type="button">Hadi Başlayalım! 🚀</button>
+    </div>
+  </div>
+
+  <div class="backdrop hidden" id="end-modal">
+    <div class="sheet">
+      <h1>Tur Bitti! 🎉</h1>
+      <div class="score-hero">
+        <div class="score-big" id="end-score">0</div>
+        <div class="score-badge" id="end-badge">Gezgin</div>
+      </div>
+      <div class="board" id="board"></div>
+      <div style="margin-top:16px;">
+        <button class="btn-fun btn-coral" id="replay-btn" type="button">Bir El Daha! 🔄</button>
+      </div>
     </div>
   </div>
 
   <script>
-    const CITIES_250 = [
+    const RAW_CITIES = [
       ["İstanbul","Türkiye",41.0082,28.9784],["Ankara","Türkiye",39.9334,32.8597],["İzmir","Türkiye",38.4237,27.1428],
-      ["Antalya","Türkiye",36.8969,30.7133],["Bursa","Türkiye",40.1885,29.0610],["Trabzon","Türkiye",41.0027,39.7168],
-      ["Gaziantep","Türkiye",37.0662,37.3833],["Konya","Türkiye",37.8746,32.4932],["Adana","Türkiye",37.0000,35.3213],
-      ["Diyarbakır","Türkiye",37.9144,40.2306],["Londra","Birleşik Krallık",51.5074,-0.1278],["Edinburgh","Birleşik Krallık",55.9533,-3.1883],
-      ["Manchester","Birleşik Krallık",53.4808,-2.2426],["Dublin","İrlanda",53.3498,-6.2603],["Paris","Fransa",48.8566,2.3522],
-      ["Marsilya","Fransa",43.2965,5.3698],["Lyon","Fransa",45.7640,4.8357],["Nice","Fransa",43.7102,7.2620],
-      ["Bordeaux","Fransa",44.8378,-0.5792],["Berlin","Almanya",52.5200,13.4050],["Münih","Almanya",48.1351,11.5820],
-      ["Hamburg","Almanya",53.5511,9.9937],["Frankfurt","Almanya",50.1109,8.6821],["Köln","Almanya",50.9375,6.9603],
-      ["Madrid","İspanya",40.4168,-3.7038],["Barselona","İspanya",41.3874,2.1686],["Sevilla","İspanya",37.3891,-5.9845],
-      ["Valensiya","İspanya",39.4699,-0.3763],["Lizbon","Portekiz",38.7223,-9.1393],["Porto","Portekiz",41.1579,-8.6291],
+      ["Antalya","Türkiye",36.8969,30.7133],["Bursa","Türkiye",40.1885,29.0610],["Adana","Türkiye",37.0000,35.3213],
+      ["Konya","Türkiye",37.8746,32.4932],["Gaziantep","Türkiye",37.0662,37.3833],["Trabzon","Türkiye",41.0027,39.7168],
+      ["Diyarbakır","Türkiye",37.9144,40.2306],["Eskişehir","Türkiye",39.7767,30.5206],["Samsun","Türkiye",41.2867,36.3300],
+      ["Paris","Fransa",48.8566,2.3522],["Marsilya","Fransa",43.2965,5.3698],["Lyon","Fransa",45.7640,4.8357],
+      ["Nice","Fransa",43.7102,7.2620],["Bordeaux","Fransa",44.8378,-0.5792],["Londra","Birleşik Krallık",51.5074,-0.1278],
+      ["Edinburgh","Birleşik Krallık",55.9533,-3.1883],["Manchester","Birleşik Krallık",53.4808,-2.2426],["Liverpool","Birleşik Krallık",53.4084,-2.9916],
       ["Roma","İtalya",41.9028,12.4964],["Milano","İtalya",45.4642,9.1900],["Venedik","İtalya",45.4408,12.3155],
-      ["Napoli","İtalya",40.8518,14.2681],["Floransa","İtalya",43.7696,11.2558],["Atina","Yunanistan",37.9838,23.7275],
-      ["Selanik","Yunanistan",40.6401,22.9444],["Viyana","Avusturya",48.2082,16.3738],["Zürih","İsviçre",47.3769,8.5417],
-      ["Cenevre","İsviçre",46.2044,6.1432],["Brüksel","Belçika",50.8503,4.3517],["Amsterdam","Hollanda",52.3676,4.9041],
-      ["Rotterdam","Hollanda",51.9244,4.4777],["Kopenhag","Danimarka",55.6761,12.5683],["Oslo","Norveç",59.9139,10.7522],
-      ["Bergen","Norveç",60.3913,5.3221],["Stockholm","İsveç",59.3293,18.0686],["Göteborg","İsveç",57.7089,11.9746],
-      ["Helsinki","Finlandiya",60.1699,24.9384],["Reykjavik","İzlanda",64.1466,-21.9426],["Varşova","Polonya",52.2297,21.0122],
-      ["Kraków","Polonya",50.0647,19.9450],["Prag","Çekya",50.0755,14.4378],["Budapeşte","Macaristan",47.4979,19.0402],
-      ["Bükreş","Romanya",44.4268,26.1025],["Sofya","Bulgaristan",42.6977,23.3219],["Belgrad","Sırbistan",44.7866,20.4489],
-      ["Zagreb","Hırvatistan",45.8150,15.9819],["Saraybosna","Bosna-Hersek",43.8563,18.4131],["Ljubljana","Slovenya",46.0569,14.5058],
-      ["Bratislava","Slovakya",48.1486,17.1077],["Kiev","Ukrayna",50.4501,30.5234],["Odesa","Ukrayna",46.4825,30.7233],
-      ["Minsk","Belarus",53.9006,27.5590],["Riga","Letonya",56.9496,24.1052],["Tallinn","Estonya",59.4370,24.7536],
-      ["Vilnius","Litvanya",54.6872,25.2797],["Moskova","Rusya",55.7558,37.6173],["St. Petersburg","Rusya",59.9343,30.3351],
-      ["Kazan","Rusya",55.7879,49.1233],["Yekaterinburg","Rusya",56.8389,60.6057],["Novosibirsk","Rusya",55.0084,82.9357],
-      ["Vladivostok","Rusya",43.1056,131.8735],["Bakü","Azerbaycan",40.4093,49.8671],["Tiflis","Gürcistan",41.7151,44.8271],
-      ["Erivan","Ermenistan",40.1792,44.4991],["Astana","Kazakistan",51.1694,71.4491],["Almatı","Kazakistan",43.2220,76.8512],
-      ["Taşkent","Özbekistan",41.2995,69.2401],["Semerkant","Özbekistan",39.6542,66.9597],["Bişkek","Kırgızistan",42.8746,74.5698],
-      ["Duşanbe","Tacikistan",38.5598,68.7870],["Aşkabat","Türkmenistan",37.9601,58.3261],["Tahran","İran",35.6892,51.3890],
-      ["İsfahan","İran",32.6546,51.6680],["Bağdat","Irak",33.3152,44.3661],["Erbil","Irak",36.1911,44.0092],
-      ["Şam","Suriye",33.5138,36.2765],["Beyrut","Lübnan",33.8938,35.5018],["Kudüs","Filistin/İsrail",31.7683,35.2137],
-      ["Tel Aviv","İsrail",32.0853,34.7818],["Amman","Ürdün",31.9454,35.9284],["Riyad","Suudi Arabistan",24.7136,46.6753],
+      ["Napoli","İtalya",40.8518,14.2681],["Floransa","İtalya",43.7696,11.2558],["Madrid","İspanya",40.4168,-3.7038],
+      ["Barselona","İspanya",41.3874,2.1686],["Sevilla","İspanya",37.3891,-5.9845],["Valensiya","İspanya",39.4699,-0.3763],
+      ["Lizbon","Portekiz",38.7223,-9.1393],["Porto","Portekiz",41.1579,-8.6291],["Berlin","Almanya",52.5200,13.4050],
+      ["Münih","Almanya",48.1351,11.5820],["Hamburg","Almanya",53.5511,9.9937],["Frankfurt","Almanya",50.1109,8.6821],
+      ["Köln","Almanya",50.9375,6.9603],["Amsterdam","Hollanda",52.3676,4.9041],["Rotterdam","Hollanda",51.9244,4.4777],
+      ["Brüksel","Belçika",50.8503,4.3517],["Viyana","Avusturya",48.2082,16.3738],["Prag","Çekya",50.0755,14.4378],
+      ["Budapeşte","Macaristan",47.4979,19.0402],["Atina","Yunanistan",37.9838,23.7275],["Selanik","Yunanistan",40.6401,22.9444],
+      ["Varşova","Polonya",52.2297,21.0122],["Kraków","Polonya",50.0647,19.9450],["Stokholm","İsveç",59.3293,18.0686],
+      ["Göteborg","İsveç",57.7089,11.9746],["Oslo","Norveç",59.9139,10.7522],["Bergen","Norveç",60.3913,5.3221],
+      ["Kopenhag","Danimarka",55.6761,12.5683],["Helsinki","Finlandiya",60.1699,24.9384],["Reykjavik","İzlanda",64.1466,-21.9426],
+      ["Dublin","İrlanda",53.3498,-6.2603],["Zürih","İsviçre",47.3769,8.5417],["Cenevre","İsviçre",46.2044,6.1432],
+      ["Moskova","Rusya",55.7558,37.6173],["St. Petersburg","Rusya",59.9311,30.3609],["Kazan","Rusya",55.7879,49.1233],
+      ["Novosibirsk","Rusya",55.0084,82.9357],["Vladivostok","Rusya",43.1056,131.8735],["Kiev","Ukrayna",50.4501,30.5234],
+      ["Odesa","Ukrayna",46.4825,30.7233],["Minsk","Belarus",53.9006,27.5590],["Riga","Letonya",56.9496,24.1052],
+      ["Tallinn","Estonya",59.4370,24.7536],["Vilnius","Litvanya",54.6872,25.2797],["Bükreş","Romanya",44.4268,26.1025],
+      ["Sofya","Bulgaristan",42.6977,23.3219],["Belgrad","Sırbistan",44.7866,20.4489],["Saraybosna","Bosna-Hersek",43.8563,18.4131],
+      ["Zagreb","Hırvatistan",45.8150,15.9819],["Ljubljana","Slovenya",46.0569,14.5058],["Bratislava","Slovakya",48.1486,17.1077],
+      ["Bakü","Azerbaycan",40.4093,49.8671],["Tiflis","Gürcistan",41.7151,44.8271],["Erivan","Ermenistan",40.1792,44.4991],
+      ["Astana","Kazakistan",51.1694,71.4491],["Almatı","Kazakistan",43.2220,76.8512],["Taşkent","Özbekistan",41.2995,69.2401],
+      ["Semerkant","Özbekistan",39.6542,66.9597],["Bişkek","Kırgızistan",42.8746,74.5698],["Aşkabat","Türkmenistan",37.9601,58.3261],
+      ["Kahire","Mısır",30.0444,31.2357],["İskenderiye","Mısır",31.2001,29.9187],["Kazablanka","Fas",33.5731,-7.5898],
+      ["Marakeş","Fas",31.6295,-7.9811],["Tunus","Tunus",36.8065,10.1815],["Cezayir","Cezayir",36.7538,3.0588],
+      ["Trablus","Libya",32.8872,13.1913],["Dakar","Senegal",14.7167,-17.4677],["Abidjan","Fildişi Sahili",5.3600,-4.0083],
+      ["Akra","Gana",5.6037,-0.1870],["Lagos","Nijerya",6.5244,3.3792],["Abuja","Nijerya",9.0765,7.3986],
+      ["Douala","Kamerun",4.0511,9.7679],["Kinşasa","Kongo DC",-4.4419,15.2663],["Luanda","Angola",-8.8390,13.2894],
+      ["Windhoek","Namibya",-22.5609,17.0658],["Cape Town","Güney Afrika",-33.9249,18.4241],["Johannesburg","Güney Afrika",-26.2041,28.0473],
+      ["Durban","Güney Afrika",-29.8587,31.0218],["Gaborone","Botsvana",-24.6282,25.9231],["Harare","Zimbabve",-17.8252,31.0335],
+      ["Lusaka","Zambiya",-15.3875,28.3228],["Maputo","Mozambik",-25.9692,32.5732],["Antananarivo","Madagaskar",-18.8792,47.5079],
+      ["Darüsselam","Tanzanya",-6.7924,39.2083],["Nairobi","Kenya",-1.2921,36.8219],["Kampala","Uganda",0.3476,32.5825],
+      ["Kigali","Ruanda",-1.9441,30.0619],["Addis Ababa","Etiyopya",9.0300,38.7400],["Hartum","Sudan",15.5007,32.5599],
+      ["Mogadişu","Somali",2.0469,45.3182],["Djibouti","Cibuti",11.8251,42.5903],["Dubai","BAE",25.2048,55.2708],
+      ["Abu Dabi","BAE",24.4539,54.3773],["Doha","Katar",25.2854,51.5310],["Kuveyt","Kuveyt",29.3759,47.9774],
+      ["Manama","Bahreyn",26.2285,50.5860],["Maskat","Umman",23.5880,58.3829],["Riyad","Suudi Arabistan",24.7136,46.6753],
       ["Cidde","Suudi Arabistan",21.4858,39.1925],["Mekke","Suudi Arabistan",21.3891,39.8579],["Medine","Suudi Arabistan",24.5247,39.5692],
-      ["Dubai","BAE",25.2048,55.2708],["Abu Dabi","BAE",24.4539,54.3773],["Doha","Katar",25.2854,51.5310],
-      ["Kuveyt","Kuveyt",29.3759,47.9774],["Manama","Bahreyn",26.2285,50.5860],["Maskat","Umman",23.5880,58.3829],
-      ["San'a","Yemen",15.3694,44.1910],["Yeni Delhi","Hindistan",28.6139,77.2090],["Mumbai","Hindistan",19.0760,72.8777],
-      ["Kalküta","Hindistan",22.5726,88.3639],["Bengaluru","Hindistan",12.9716,77.5946],["Çennai","Hindistan",13.0827,80.2707],
-      ["Haydarabad","Hindistan",17.3850,78.4867],["İslamabad","Pakistan",33.6844,73.0479],["Karaçi","Pakistan",24.8607,67.0011],
-      ["Lahor","Pakistan",31.5204,74.3587],["Kabil","Afganistan",34.5553,69.2075],["Katmandu","Nepal",27.7172,85.3240],
-      ["Dakka","Bangladeş",23.8103,90.4125],["Kolombo","Sri Lanka",6.9271,79.8612],["Pekin","Çin",39.9042,116.4074],
-      ["Şanghay","Çin",31.2304,121.4737],["Guangzhou","Çin",23.1291,113.2644],["Shenzhen","Çin",22.5431,114.0579],
-      ["Çengdu","Çin",30.5728,104.0668],["Xi'an","Çin",34.3416,108.9398],["Harbin","Çin",45.8038,126.5350],["Lhasa","Çin",29.6500,91.1000],
-      ["Urumçi","Çin",43.8256,87.6168],["Hong Kong","Çin",22.3193,114.1694],["Taipei","Tayvan",25.0330,121.5654],
-      ["Ulanbatur","Moğolistan",47.8864,106.9057],["Seul","Güney Kore",37.5665,126.9780],["Busan","Güney Kore",35.1796,129.0756],
+      ["San'a","Yemen",15.3694,44.1910],["Amman","Ürdün",31.9454,35.9284],["Beyrut","Lübnan",33.8938,35.5018],
+      ["Şam","Suriye",33.5138,36.2765],["Bağdat","Irak",33.3152,44.3661],["Tahran","İran",35.6892,51.3890],
+      ["İsfahan","İran",32.6546,51.6680],["Kabil","Afganistan",34.5553,69.2075],["İslamabad","Pakistan",33.6844,73.0479],
+      ["Karaçi","Pakistan",24.8607,67.0011],["Lahor","Pakistan",31.5204,74.3587],["Yeni Delhi","Hindistan",28.6139,77.2090],
+      ["Mumbai","Hindistan",19.0760,72.8777],["Kalküta","Hindistan",22.5726,88.3639],["Bengaluru","Hindistan",12.9716,77.5946],
+      ["Çennai","Hindistan",13.0827,80.2707],["Haydarabad","Hindistan",17.3850,78.4867],["Katmandu","Nepal",27.7172,85.3240],
+      ["Dakka","Bangladeş",23.8103,90.4125],["Kolombo","Sri Lanka",6.9271,79.8612],["Ulan Batur","Moğolistan",47.8864,106.9057],
+      ["Pekin","Çin",39.9042,116.4074],["Şanghay","Çin",31.2304,121.4737],["Guangzhou","Çin",23.1291,113.2644],
+      ["Shenzhen","Çin",22.5431,114.0579],["Çengdu","Çin",30.5728,104.0668],["Xi'an","Çin",34.3416,108.9398],
+      ["Harbin","Çin",45.8038,126.5350],["Lhasa","Çin",29.6500,91.1000],["Hong Kong","Çin",22.3193,114.1694],
+      ["Taipei","Tayvan",25.0330,121.5654],["Seul","Güney Kore",37.5665,126.9780],["Busan","Güney Kore",35.1796,129.0756],
       ["Pyongyang","Kuzey Kore",39.0392,125.7625],["Tokyo","Japonya",35.6762,139.6503],["Osaka","Japonya",34.6937,135.5023],
       ["Kyoto","Japonya",35.0116,135.7681],["Sapporo","Japonya",43.0618,141.3545],["Fukuoka","Japonya",33.5902,130.4017],
       ["Bangkok","Tayland",13.7563,100.5018],["Chiang Mai","Tayland",18.7883,98.9853],["Hanoi","Vietnam",21.0285,105.8542],
-      ["Ho Chi Minh","Vietnam",10.8231,106.6297],["Phnom Penh","Kamboçya",11.5564,104.9282],["Vientiane","Laos",17.9757,102.6331],
-      ["Yangon","Myanmar",16.8661,96.1951],["Kuala Lumpur","Malezya",3.1390,101.6869],["Singapur","Singapur",1.3521,103.8198],
-      ["Cakarta","Endonezya",-6.2088,106.8456],["Bali (Denpasar)","Endonezya",-8.6705,115.2126],["Surabaya","Endonezya",-7.2575,112.7521],
-      ["Manila","Filipinler",14.5995,120.9842],["Cebu","Filipinler",10.3157,123.8854],["Kahire","Mısır",30.0444,31.2357],
-      ["İskenderiye","Mısır",31.2001,29.9187],["Trablus","Libya",32.8872,13.1913],["Tunus","Tunus",36.8065,10.1815],
-      ["Cezayir","Cezayir",36.7538,3.0588],["Kazablanka","Fas",33.5731,-7.5898],["Marakeş","Fas",31.6295,-7.9811],
-      ["Nuakşot","Moritanya",18.0735,-15.9582],["Dakar","Senegal",14.7167,-17.4677],["Bamako","Mali",12.6392,-8.0029],
-      ["Abidjan","Fildişi Sahili",5.3600,-4.0083],["Akra","Gana",5.6037,-0.1870],["Lagos","Nijerya",6.5244,3.3792],
-      ["Abuja","Nijerya",9.0765,7.3986],["Douala","Kamerun",4.0511,9.7679],["Kinşasa","Kongo DC",-4.4419,15.2663],
-      ["Luanda","Angola",-8.8390,13.2894],["Windhoek","Namibya",-22.5609,17.0658],["Cape Town","Güney Afrika",-33.9249,18.4241],
-      ["Johannesburg","Güney Afrika",-26.2041,28.0473],["Durban","Güney Afrika",-29.8587,31.0218],["Gaborone","Botsvana",-24.6282,25.9231],
-      ["Harare","Zimbabve",-17.8252,31.0335],["Lusaka","Zambiya",-15.3875,28.3228],["Maputo","Mozambik",-25.9692,32.5732],
-      ["Antananarivo","Madagaskar",-18.8792,47.5079],["Darüsselam","Tanzanya",-6.7924,39.2083],["Nairobi","Kenya",-1.2921,36.8219],
-      ["Kampala","Uganda",0.3476,32.5825],["Kigali","Ruanda",-1.9441,30.0619],["Addis Ababa","Etiyopya",9.0300,38.7400],
-      ["Hartum","Sudan",15.5007,32.5599],["Mogadişu","Somali",2.0469,45.3182],["Djibouti","Cibuti",11.8251,42.5903],
+      ["Ho Chi Minh","Vietnam",10.8231,106.6297],["Phnom Penh","Kamboçya",11.5564,104.9282],["Yangon","Myanmar",16.8661,96.1951],
+      ["Kuala Lumpur","Malezya",3.1390,101.6869],["Singapur","Singapur",1.3521,103.8198],["Cakarta","Endonezya",-6.2088,106.8456],
+      ["Bali","Endonezya",-8.6705,115.2126],["Surabaya","Endonezya",-7.2575,112.7521],["Manila","Filipinler",14.5995,120.9842],
+      ["Cebu","Filipinler",10.3157,123.8854],["Sidney","Avustralya",-33.8688,151.2093],["Melbourne","Avustralya",-37.8136,144.9631],
+      ["Brisbane","Avustralya",-27.4698,153.0251],["Perth","Avustralya",-31.9505,115.8605],["Adelaide","Avustralya",-34.9285,138.6007],
+      ["Canberra","Avustralya",-35.2809,149.1300],["Darwin","Avustralya",-12.4634,130.8456],["Hobart","Avustralya",-42.8821,147.3272],
+      ["Auckland","Yeni Zelanda",-36.8509,174.7645],["Wellington","Yeni Zelanda",-41.2865,174.7762],["Christchurch","Yeni Zelanda",-43.5321,172.6362],
+      ["Suva","Fiji",-18.1416,178.4419],["Port Moresby","Papua Yeni Gine",-9.4438,147.1803],["Apia","Samoa",-13.8507,-171.7514],
+      ["Nuku'alofa","Tonga",-21.2114,-175.1512],["Port Vila","Vanuatu",-17.7333,168.3273],["Nouméa","Yeni Kaledonya",-22.2758,166.4580],
+      ["Papeete","Fransız Polinezyası",-17.5516,-149.5585],["Honolulu","ABD",21.3069,-157.8583],["Anchorage","ABD",61.2181,-149.9003],
       ["New York","ABD",40.7128,-74.0060],["Los Angeles","ABD",34.0522,-118.2437],["Chicago","ABD",41.8781,-87.6298],
       ["Houston","ABD",29.7604,-95.3698],["Phoenix","ABD",33.4484,-112.0740],["Philadelphia","ABD",39.9526,-75.1652],
       ["San Antonio","ABD",29.4241,-98.4936],["San Diego","ABD",32.7157,-117.1611],["Dallas","ABD",32.7767,-96.7970],
       ["San Francisco","ABD",37.7749,-122.4194],["Seattle","ABD",47.6062,-122.3321],["Denver","ABD",39.7392,-104.9903],
       ["Boston","ABD",42.3601,-71.0589],["Miami","ABD",25.7617,-80.1918],["Atlanta","ABD",33.7490,-84.3880],
       ["Las Vegas","ABD",36.1699,-115.1398],["New Orleans","ABD",29.9511,-90.0715],["Minneapolis","ABD",44.9778,-93.2650],
-      ["Detroit","ABD",42.3314,-83.0458],["Washington, D.C.","ABD",38.9072,-77.0369],["Honolulu","ABD",21.3069,-157.8583],
-      ["Anchorage","ABD",61.2181,-149.9003],["Toronto","Kanada",43.6532,-79.3832],["Vancouver","Kanada",49.2827,-123.1207],
-      ["Montreal","Kanada",45.5017,-73.5673],["Ottawa","Kanada",45.4215,-75.6972],["Calgary","Kanada",51.0447,-114.0719],
-      ["Quebec City","Kanada",46.8139,-71.2080],["Halifax","Kanada",44.6488,-63.5752],["Winnipeg","Kanada",49.8951,-97.1384],
-      ["Meksiko","Meksika",19.4326,-99.1332],["Guadalajara","Meksika",20.6597,-103.3496],["Monterrey","Meksika",25.6866,-100.3161],
-      ["Cancún","Meksika",21.1619,-86.8515],["Havana","Küba",23.1136,-82.3666],["Kingston","Jamaika",18.0179,-76.8099],
-      ["Santo Domingo","Dominik Cum.",18.4861,-69.9312],["San Juan","Porto Riko",18.4655,-66.1057],["Guatemala","Guatemala",14.6349,-90.5069],
-      ["San Salvador","El Salvador",13.6929,-89.2182],["Tegucigalpa","Honduras",14.0723,-87.1921],["Managua","Nikaragua",12.1150,-86.2362],
-      ["San José","Kosta Rika",9.9281,-84.0907],["Panama","Panama",8.9824,-79.5199],["Bogotá","Kolombiya",4.7110,-74.0721],
-      ["Medellín","Kolombiya",6.2442,-75.5812],["Cartagena","Kolombiya",10.3910,-75.4794],["Caracas","Venezuela",10.4806,-66.9036],
-      ["Georgetown","Guyana",6.8013,-58.1551],["Paramaribo","Surinam",5.8520,-55.2038],["Quito","Ekvador",-0.1807,-78.4678],
-      ["Guayaquil","Ekvador",-2.1710,-79.9224],["Lima","Peru",-12.0464,-77.0428],["Cusco","Peru",-13.5319,-71.9675],
-      ["La Paz","Bolivya",-16.5000,-68.1193],["Santa Cruz","Bolivya",-17.7833,-63.1821],["Asunción","Paraguay",-25.2637,-57.5759],
-      ["Montevideo","Uruguay",-34.9011,-56.1645],["Buenos Aires","Arjantin",-34.6037,-58.3816],["Córdoba","Arjantin",-31.4201,-64.1888],
-      ["Mendoza","Arjantin",-32.8895,-68.8458],["Ushuaia","Arjantin",-54.8019,-68.3030],["Santiago","Şili",-33.4489,-70.6693],
-      ["Valparaíso","Şili",-33.0472,-71.6127],["São Paulo","Brezilya",-23.5505,-46.6333],["Rio de Janeiro","Brezilya",-22.9068,-43.1729],
-      ["Brasília","Brezilya",-15.8267,-47.9218],["Salvador","Brezilya",-12.9714,-38.5014],["Fortaleza","Brezilya",-3.7172,-38.5433],
-      ["Manaus","Brezilya",-3.1190,-60.0217],["Recife","Brezilya",-8.0476,-34.8770],["Sidney","Avustralya",-33.8688,151.2093],
-      ["Melbourne","Avustralya",-37.8136,144.9631],["Brisbane","Avustralya",-27.4698,153.0251],["Perth","Avustralya",-31.9505,115.8605],
-      ["Adelaide","Avustralya",-34.9285,138.6007],["Canberra","Avustralya",-35.2809,149.1300],["Darwin","Avustralya",-12.4634,130.8456],
-      ["Hobart","Avustralya",-42.8821,147.3272],["Auckland","Yeni Zelanda",-36.8485,174.7633],["Wellington","Yeni Zelanda",-41.2865,174.7762],
-      ["Christchurch","Yeni Zelanda",-43.5321,172.6362],["Suva","Fiji",-18.1416,178.4419],["Port Moresby","Papua Yeni Gine",-9.4438,147.1803],
-      ["Apia","Samoa",-13.8507,-171.7514],["Nuku'alofa","Tonga",-21.2114,-175.1512],["Port Vila","Vanuatu",-17.7333,168.3273],
-      ["Nouméa","Yeni Kaledonya",-22.2758,166.4580],["Papeete","Fransız Polinezyası",-17.5516,-149.5585],["Honoka'a","Hawaii",20.0789,-155.4681],
-      ["Hagatna","Guam",13.4757,144.7489],["Palikir","Mikronezya",6.9178,158.1809],["Majuro","Marshall Adaları",7.1164,171.1859],
-      ["Koror","Palau",7.3426,134.4789],["Funafuti","Tuvalu",-8.5211,179.1962],["Tarawa","Kiribati",1.4518,172.9717],
-      ["Yaren","Nauru",-0.5477,166.9209],["Baku-North","Hazar Kıyısı",41.2000,49.9000],["Reynosa","Meksika",26.0806,-98.2889],
+      ["Detroit","ABD",42.3314,-83.0458],["Washington, D.C.","ABD",38.9072,-77.0369],["Toronto","Kanada",43.6532,-79.3832],
+      ["Vancouver","Kanada",49.2827,-123.1207],["Montreal","Kanada",45.5017,-73.5673],["Ottawa","Kanada",45.4215,-75.6972],
+      ["Calgary","Kanada",51.0447,-114.0719],["Quebec City","Kanada",46.8139,-71.2080],["Halifax","Kanada",44.6488,-63.5752],
+      ["Winnipeg","Kanada",49.8951,-97.1384],["Meksiko City","Meksika",19.4326,-99.1332],["Guadalajara","Meksika",20.6597,-103.3496],
+      ["Monterrey","Meksika",25.6866,-100.3161],["Cancún","Meksika",21.1619,-86.8515],["Havana","Küba",23.1136,-82.3666],
+      ["Kingston","Jamaika",18.0179,-76.8099],["Santo Domingo","Dominik Cum.",18.4861,-69.9312],["San Juan","Porto Riko",18.4655,-66.1057],
+      ["Guatemala","Guatemala",14.6349,-90.5069],["San Salvador","El Salvador",13.6929,-89.2182],["Tegucigalpa","Honduras",14.0723,-87.1921],
+      ["Managua","Nikaragua",12.1150,-86.2362],["San José","Kosta Rika",9.9281,-84.0907],["Panama","Panama",8.9824,-79.5199],
+      ["Bogotá","Kolombiya",4.7110,-74.0721],["Medellín","Kolombiya",6.2442,-75.5812],["Cartagena","Kolombiya",10.3910,-75.4794],
+      ["Caracas","Venezuela",10.4806,-66.9036],["Georgetown","Guyana",6.8013,-58.1551],["Paramaribo","Surinam",5.8520,-55.2038],
+      ["Quito","Ekvador",-0.1807,-78.4678],["Guayaquil","Ekvador",-2.1710,-79.9224],["Lima","Peru",-12.0464,-77.0428],
+      ["Cusco","Peru",-13.5319,-71.9675],["La Paz","Bolivya",-16.5000,-68.1193],["Santa Cruz","Bolivya",-17.7833,-63.1821],
+      ["Asunción","Paraguay",-25.2637,-57.5759],["Montevideo","Uruguay",-34.9011,-56.1645],["Buenos Aires","Arjantin",-34.6037,-58.3816],
+      ["Córdoba","Arjantin",-31.4201,-64.1888],["Mendoza","Arjantin",-32.8895,-68.8458],["Ushuaia","Arjantin",-54.8019,-68.3030],
+      ["Santiago","Şili",-33.4489,-70.6693],["Valparaíso","Şili",-33.0472,-71.6127],["São Paulo","Brezilya",-23.5505,-46.6333],
+      ["Rio de Janeiro","Brezilya",-22.9068,-43.1729],["Brasília","Brezilya",-15.8267,-47.9218],["Salvador","Brezilya",-12.9714,-38.5014],
+      ["Fortaleza","Brezilya",-3.7172,-38.5433],["Manaus","Brezilya",-3.1190,-60.0217],["Recife","Brezilya",-8.0476,-34.8770],
       ["Tromsø","Norveç",69.6492,18.9553],["Murmansk","Rusya",68.9585,33.0827],["Longyearbyen","Svalbard",78.2232,15.6267],
       ["Nuuk","Grönland",64.1814,-51.6941],["Punta Arenas","Şili",-53.1638,-70.9171],["Port Stanley","Falkland Adaları",-51.6977,-57.8517]
-    ].slice(0, 250).map(([city, country, lat, lon], i) => ({ id: i, city, country, lat, lon }));
+    ];
 
-    const TOTAL_ROUNDS = 10, ROUND_SECONDS = 20, LB_KEY = "atlas_classic_lb_v1";
+    const CITIES = RAW_CITIES.slice(0, 250).map(([city, country, lat, lon]) => ({ city, country, lat, lon }));
+
+    const COUNTRY_PALETTE = [
+      "#ffd166", "#fde08d", "#bde0fe", "#caffbf", "#ffd6a5",
+      "#e2d4f0", "#a8e6cf", "#ffe5ec", "#d8f3dc", "#fae1dd"
+    ];
+
+    const RANKS = [
+      [0, "Meraklı Çaylak 🌱"],
+      [12000, "Neşeli Gezgin 🎒"],
+      [24000, "Harita Sihirbazı ✨"],
+      [34000, "Kıta Avcısı 🧭"],
+      [42000, "Dünya Kralı 👑"]
+    ];
+
+    const ROUNDS = 10, SECONDS = 20;
+    let deck = [], idx = 0, score = 0, left = SECONDS, timer = null;
+    let locked = false, kZoom = 1, muted = false, player = "Gezgin", lastPts = 0;
+
+    function safeGet(k) { try { return localStorage.getItem(k) || ""; } catch (_) { return ""; } }
+    function safeSet(k, v) { try { localStorage.setItem(k, v); } catch (_) {} }
+
+    let audioCtx = null;
+    function getCtx() {
+      if (muted) return null;
+      const AC = window.AudioContext || window.webkitAudioContext;
+      if (!AC) return null;
+      try {
+        if (!audioCtx || audioCtx.state === "closed") audioCtx = new AC();
+        if (audioCtx.state === "suspended" || audioCtx.state === "interrupted") {
+          audioCtx.resume().catch(() => {});
+        }
+        return audioCtx;
+      } catch (_) {
+        audioCtx = new AC();
+        return audioCtx;
+      }
+    }
+
+    function reviveAudio() {
+      if (muted) return;
+      const ctx = getCtx();
+      if (!ctx) return;
+      ctx.resume().catch(() => {
+        try { audioCtx = new (window.AudioContext || window.webkitAudioContext)(); } catch (_) {}
+      });
+    }
+
+    document.addEventListener("visibilitychange", () => {
+      if (document.visibilityState === "visible") reviveAudio();
+    });
+    window.addEventListener("pageshow", reviveAudio);
+    window.addEventListener("pointerdown", reviveAudio, { passive: true });
+
+    function playFlagStick() {
+      const ctx = getCtx();
+      if (!ctx) return;
+      const now = ctx.currentTime;
+
+      const body = ctx.createOscillator();
+      const bodyGain = ctx.createGain();
+      body.type = "triangle";
+      body.frequency.setValueAtTime(320, now);
+      body.frequency.exponentialRampToValueAtTime(118, now + 0.09);
+      bodyGain.gain.setValueAtTime(0.14, now);
+      bodyGain.gain.exponentialRampToValueAtTime(0.001, now + 0.11);
+      body.connect(bodyGain); bodyGain.connect(ctx.destination);
+      body.start(now); body.stop(now + 0.12);
+
+      const chime = ctx.createOscillator();
+      const chimeGain = ctx.createGain();
+      chime.type = "sine";
+      chime.frequency.setValueAtTime(784, now + 0.02);
+      chimeGain.gain.setValueAtTime(0.045, now + 0.02);
+      chimeGain.gain.exponentialRampToValueAtTime(0.001, now + 0.16);
+      chime.connect(chimeGain); chimeGain.connect(ctx.destination);
+      chime.start(now + 0.02); chime.stop(now + 0.17);
+    }
+
+    function tone(freq, dur, type = "sine", vol = 0.08) {
+      const ctx = getCtx();
+      if (!ctx) return;
+      const now = ctx.currentTime;
+      const o = ctx.createOscillator(), g = ctx.createGain();
+      o.type = type; o.frequency.setValueAtTime(freq, now);
+      g.gain.setValueAtTime(vol, now);
+      g.gain.exponentialRampToValueAtTime(0.001, now + dur);
+      o.connect(g); g.connect(ctx.destination);
+      o.start(now); o.stop(now + dur + 0.02);
+    }
+
+    function haversine(lat1, lon1, lat2, lon2) {
+      const R = 6371, r = d => d * Math.PI / 180;
+      const a = Math.sin(r(lat2 - lat1) / 2) ** 2 +
+        Math.cos(r(lat1)) * Math.cos(r(lat2)) * Math.sin(r(lon2 - lon1) / 2) ** 2;
+      return R * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
+    }
+
     const svg = d3.select("#map");
     const W = window.innerWidth, H = window.innerHeight;
     svg.attr("viewBox", `0 0 ${W} ${H}`);
@@ -244,170 +439,295 @@
     gLand.append("path").datum({ type: "Sphere" }).attr("class", "sphere").attr("d", path);
     gLand.append("path").datum(d3.geoGraticule10()).attr("class", "graticule").attr("d", path);
 
-    let kZoom = 1, deck = [], idx = 0, score = 0, distSum = 0, locked = false, muted = false;
-    let timeLeft = ROUND_SECONDS, timerId = null, audioCtx = null, playerName = "";
-
-    const zoom = d3.zoom().scaleExtent([1, 28]).on("zoom", (e) => {
+    const zoom = d3.zoom().scaleExtent([1, 32]).on("zoom", (e) => {
       kZoom = e.transform.k;
       gRoot.attr("transform", e.transform);
-      syncOverlay();
+      syncOverlayZoom();
     });
     svg.call(zoom);
 
     function dashSpec(k, distPx = 300) {
-      const f = distPx < 140 ? Math.max(0.5, distPx / 140) : 1;
-      const stroke = Math.min(2.4 / k, Math.max(0.35, (1.8 * f) / Math.pow(k, 0.85)));
-      const dash = Math.min(7 / k, Math.max(1.1, (5.5 * f) / Math.pow(k, 0.72)));
-      return { stroke, dash: `${dash},${dash * 0.8}` };
+      const nearFactor = distPx < 140 ? Math.max(0.5, distPx / 140) : 1;
+      const stroke = Math.min(2.4 / k, Math.max(0.35, (1.8 * nearFactor) / Math.pow(k, 0.85)));
+      const haloStroke = Math.min(4.2 / k, stroke * 1.65);
+      const dash = Math.min(7 / k, Math.max(1.1, (5.5 * nearFactor) / Math.pow(k, 0.72)));
+      const gap = Math.min(5.5 / k, Math.max(1.0, (4.2 * nearFactor) / Math.pow(k, 0.72)));
+      return { stroke, haloStroke, dashArray: `${dash},${gap}` };
     }
-    function syncOverlay() {
+
+    function syncOverlayZoom() {
       gOverlay.selectAll(".marker-scale").each(function () {
-        d3.select(this).attr("transform", `translate(${this.dataset.x},${this.dataset.y}) scale(${1 / kZoom})`);
+        const x = +this.dataset.x, y = +this.dataset.y;
+        d3.select(this).attr("transform", `translate(${x},${y}) scale(${1 / kZoom})`);
       });
       gOverlay.selectAll(".link-line").each(function () {
-        const s = dashSpec(kZoom, +(this.dataset.dist || 300));
-        d3.select(this).attr("stroke-width", s.stroke).attr("stroke-dasharray", s.dash);
+        const distPx = +(this.dataset.dist || 300);
+        const spec = dashSpec(kZoom, distPx);
+        d3.select(this).attr("stroke-width", spec.stroke).attr("stroke-dasharray", spec.dashArray);
+      });
+      gOverlay.selectAll(".link-halo").each(function () {
+        const distPx = +(this.dataset.dist || 300);
+        const spec = dashSpec(kZoom, distPx);
+        d3.select(this).attr("stroke-width", spec.haloStroke);
+      });
+      gOverlay.selectAll(".km-label-group").each(function () {
+        const x = +this.dataset.x, y = +this.dataset.y;
+        d3.select(this).attr("transform", `translate(${x},${y}) scale(${1 / kZoom})`);
       });
     }
 
-    d3.json("https://cdn.jsdelivr.net/npm/world-atlas@2/countries-110m.json").then((world) => {
-      const palette = ["#ffd166","#fde08d","#bde0fe","#caffbf","#ffd6a5","#e2d4f0","#a8e6cf","#ffe5ec"];
-      const features = topojson.feature(world, world.objects.countries).features;
-      gLand.selectAll(".land").data(features).enter().append("path")
-        .attr("class", "land").attr("fill", (d, i) => palette[Math.abs(Number(d.id) || i * 37) % palette.length]).attr("d", path);
-    });
-
-    function beep(freq = 540, dur = 0.12) {
-      if (muted) return;
-      try {
-        audioCtx = audioCtx || new (window.AudioContext || window.webkitAudioContext)();
-        if (audioCtx.state === "suspended") audioCtx.resume();
-        const o = audioCtx.createOscillator(), g = audioCtx.createGain();
-        o.frequency.value = freq; g.gain.value = 0.06;
-        o.connect(g); g.connect(audioCtx.destination); o.start(); o.stop(audioCtx.currentTime + dur);
-      } catch (_) {}
+    function drawCleanFlag(lon, lat) {
+      const pt = projection([lon, lat]);
+      if (!pt) return;
+      const [x, y] = pt;
+      const g = gOverlay.append("g").attr("class", "marker-scale").attr("data-x", x).attr("data-y", y)
+        .attr("transform", `translate(${x},${y}) scale(${1 / kZoom})`);
+      const f = g.append("g").attr("class", "flag-drop");
+      f.append("ellipse").attr("cx", 0).attr("cy", 1).attr("rx", 6.5).attr("ry", 2.4).attr("fill", "rgba(29,45,68,0.28)");
+      f.append("line").attr("x1", 0).attr("y1", 0).attr("x2", 0).attr("y2", -31).attr("stroke", "#1d2d44").attr("stroke-width", 2.4).attr("stroke-linecap", "round");
+      f.append("path").attr("d", "M 0,-30 L 22,-30 L 18,-24 L 22,-18 L 0,-18 Z").attr("fill", "#ff595e").attr("stroke", "#1d2d44").attr("stroke-width", 1.3).attr("stroke-linejoin", "round");
+      f.append("circle").attr("cx", 0).attr("cy", -32.8).attr("r", 3).attr("fill", "#ffbe0b").attr("stroke", "#1d2d44").attr("stroke-width", 1.1);
     }
 
-    function haversine(a, b, c, d) {
-      const R = 6371, r = x => x * Math.PI / 180;
-      const x = Math.sin(r(c-a)/2)**2 + Math.cos(r(a))*Math.cos(r(c))*Math.sin(r(d-b)/2)**2;
-      return R * 2 * Math.atan2(Math.sqrt(x), Math.sqrt(1 - x));
+    function framePairAbovePopup(gpt, tpt) {
+      if (!gpt || !tpt) return;
+      const popupSafeBottom = H - 205;
+      const topSafe = 138;
+      const safeH = Math.max(180, popupSafeBottom - topSafe);
+      const safeW = Math.max(220, W - 72);
+
+      const minX = Math.min(gpt[0], tpt[0]);
+      const maxX = Math.max(gpt[0], tpt[0]);
+      const minY = Math.min(gpt[1], tpt[1]);
+      const maxY = Math.max(gpt[1], tpt[1]);
+
+      const spanX = Math.max(60, maxX - minX);
+      const spanY = Math.max(60, maxY - minY);
+
+      const currentT = d3.zoomTransform(svg.node());
+      const overlapPopup = (maxY * currentT.k + currentT.y) > popupSafeBottom;
+      const overlapTop = (minY * currentT.k + currentT.y) < topSafe;
+
+      if (!overlapPopup && !overlapTop) return;
+
+      const targetK = Math.max(1, Math.min(8, Math.min(safeW / spanX, safeH / spanY) * 0.72));
+      const cx = (minX + maxX) / 2;
+      const cy = (minY + maxY) / 2;
+      const targetCenterY = topSafe + safeH * 0.5;
+
+      const tx = W / 2 - cx * targetK;
+      const ty = targetCenterY - cy * targetK;
+
+      svg.transition().duration(520)
+        .call(zoom.transform, d3.zoomIdentity.translate(tx, ty).scale(targetK))
+        .on("end", syncOverlayZoom);
     }
 
-    function drawFlag(lon, lat, color = "#ff595e") {
-      const pt = projection([lon, lat]); if (!pt) return;
-      const g = gOverlay.append("g").attr("class", "marker-scale").attr("data-x", pt[0]).attr("data-y", pt[1])
-        .attr("transform", `translate(${pt[0]},${pt[1]}) scale(${1 / kZoom})`).append("g").attr("class", "flag-drop");
-      g.append("line").attr("x1",0).attr("y1",0).attr("x2",0).attr("y2",-31).attr("stroke","#1d2d44").attr("stroke-width",2.4);
-      g.append("path").attr("d","M 0,-30 L 22,-30 L 18,-24 L 22,-18 L 0,-18 Z").attr("fill",color).attr("stroke","#1d2d44").attr("stroke-width",1.3);
-    }
+    function drawTargetAndLink(target, guess, km) {
+      const tpt = projection([target.lon, target.lat]);
+      if (!tpt) return;
+      const [tx, ty] = tpt;
 
-    function renderLeaderboard() {
-      const box = document.getElementById("lb-box");
-      let rows = [];
-      try { rows = JSON.parse(localStorage.getItem(LB_KEY) || "[]"); } catch (_) {}
-      if (!rows.length) { box.innerHTML = "<div style='color:#64748b'>Henüz kayıtlı skor yok.</div>"; return; }
-      box.innerHTML = rows.slice(0, 5).map((r, i) =>
-        `<div class="lb-row"><span>#${i+1} ${r.name || "Gezgin"}</span><span>${Number(r.score).toLocaleString("tr-TR")}</span></div>`
-      ).join("");
-    }
+      const gpt = guess ? projection([guess[0], guess[1]]) : null;
+      const distPx = gpt ? Math.hypot(tx - gpt[0], ty - gpt[1]) : Infinity;
+      const spec = dashSpec(kZoom, distPx);
 
-    function startTimer() {
-      clearInterval(timerId);
-      timeLeft = ROUND_SECONDS;
-      const pill = document.getElementById("timer-pill");
-      pill.textContent = `⏱ ${timeLeft}s`; pill.classList.remove("danger");
-      timerId = setInterval(() => {
-        timeLeft--;
-        pill.textContent = `⏱ ${Math.max(0, timeLeft)}s`;
-        if (timeLeft <= 5) pill.classList.add("danger");
-        if (timeLeft <= 0) { clearInterval(timerId); resolveGuess(null); }
-      }, 1000);
-    }
+      if (gpt) {
+        gOverlay.append("line").attr("class", "link-halo").attr("data-dist", distPx)
+          .attr("x1", gpt[0]).attr("y1", gpt[1]).attr("x2", tx).attr("y2", ty)
+          .attr("stroke", "rgba(255,255,255,0.72)").attr("stroke-linecap", "round")
+          .attr("stroke-width", spec.haloStroke);
 
-    function resolveGuess(coords) {
-      if (locked) return;
-      locked = true; clearInterval(timerId);
-      const target = deck[idx];
-      let km = 4500, pts = 0;
-      if (coords) {
-        km = haversine(coords[1], coords[0], target.lat, target.lon);
-        pts = Math.round(5000 * Math.exp(-km / 1800));
-        drawFlag(coords[0], coords[1], "#ff595e");
-        const gpt = projection([coords[0], coords[1]]), tpt = projection([target.lon, target.lat]);
-        if (gpt && tpt) {
-          const distPx = Math.hypot(tpt[0]-gpt[0], tpt[1]-gpt[1]);
-          const s = dashSpec(kZoom, distPx);
-          gOverlay.append("line").attr("class","link-line").attr("data-dist", distPx)
-            .attr("x1",gpt[0]).attr("y1",gpt[1]).attr("x2",tpt[0]).attr("y2",tpt[1])
-            .attr("stroke","#5b52f0").attr("stroke-width",s.stroke).attr("stroke-dasharray",s.dash);
-        }
+        gOverlay.append("line").attr("class", "link-line").attr("data-dist", distPx)
+          .attr("x1", gpt[0]).attr("y1", gpt[1]).attr("x2", tx).attr("y2", ty)
+          .attr("stroke", "#5b52f0").attr("stroke-linecap", "round")
+          .attr("stroke-width", spec.stroke).attr("stroke-dasharray", spec.dashArray);
       }
-      drawFlag(target.lon, target.lat, "#06d6a0");
-      score += pts; distSum += km;
-      beep(km < 300 ? 780 : 420, 0.14);
+
+      const t = gOverlay.append("g").attr("class", "marker-scale").attr("data-x", tx).attr("data-y", ty)
+        .attr("transform", `translate(${tx},${ty}) scale(${1 / kZoom})`);
+      t.append("circle").attr("r", 11).attr("fill", "rgba(6,214,160,0.32)").attr("stroke", "#06d6a0").attr("stroke-width", 2.5);
+      t.append("circle").attr("r", 4.5).attr("fill", "#06d6a0").attr("stroke", "#fff").attr("stroke-width", 1.8);
+
+      if (km != null) {
+        let lx = gpt ? (gpt[0] + tx) / 2 : tx;
+        let ly = gpt ? (gpt[1] + ty) / 2 : ty;
+
+        if (distPx < 95) {
+          const dirY = ty > 190 ? -1 : 1;
+          const dirX = tx > W - 110 ? -1 : 1;
+          lx = tx + dirX * 36;
+          ly = ty + dirY * 36;
+        }
+
+        const textStr = `${Math.round(km).toLocaleString("tr-TR")} km`;
+        const lbl = gOverlay.append("g").attr("class", "km-label-group").attr("data-x", lx).attr("data-y", ly)
+          .attr("transform", `translate(${lx},${ly}) scale(${1 / kZoom})`);
+        const boxW = Math.max(60, textStr.length * 8 + 18);
+        lbl.append("rect").attr("x", -boxW / 2).attr("y", -14).attr("width", boxW).attr("height", 26)
+          .attr("rx", 13).attr("fill", "#fff").attr("stroke", "#5b52f0").attr("stroke-width", 2.2);
+        lbl.append("text").attr("text-anchor", "middle").attr("y", 4)
+          .attr("fill", "#1d2d44").attr("font-size", "12.5px").attr("font-weight", "800")
+          .attr("font-family", "Baloo 2, Plus Jakarta Sans, sans-serif").text(textStr);
+      }
+
+      if (gpt) {
+        setTimeout(() => framePairAbovePopup(gpt, tpt), 80);
+      }
+    }
+
+    function spawnConfetti() {
+      const colors = ["#ff595e", "#ffbe0b", "#06d6a0", "#5b52f0", "#fff"];
+      for (let i = 0; i < 22; i++) {
+        const c = document.createElement("div");
+        c.className = "confetti";
+        c.style.left = `${Math.random() * 100}vw`;
+        c.style.background = colors[i % colors.length];
+        c.style.animationDelay = `${Math.random() * 0.25}s`;
+        document.body.appendChild(c);
+        setTimeout(() => c.remove(), 1800);
+      }
+    }
+
+    function countryColor(feat, i) {
+      const raw = Number(feat.id) || i * 37;
+      return COUNTRY_PALETTE[Math.abs(raw) % COUNTRY_PALETTE.length];
+    }
+
+    d3.json("https://cdn.jsdelivr.net/npm/world-atlas@2/countries-110m.json")
+      .then((world) => {
+        document.getElementById("loading").style.display = "none";
+        const countries = topojson.feature(world, world.objects.countries);
+        gLand.selectAll(".land")
+          .data(countries.features)
+          .enter()
+          .append("path")
+          .attr("class", "land")
+          .attr("fill", (d, i) => countryColor(d, i))
+          .attr("d", path);
+      })
+      .catch(() => {
+        document.getElementById("loading").textContent = "Harita yüklenemedi, yenile.";
+      });
+
+    svg.on("click", (event) => {
+      if (locked || document.getElementById("hud").style.display === "none") return;
+      const [mx, my] = d3.pointer(event, gLand.node());
+      const coords = projection.invert([mx, my]);
+      if (!coords || Number.isNaN(coords[0]) || Number.isNaN(coords[1])) return;
+
+      locked = true;
+      clearInterval(timer);
+      drawCleanFlag(coords[0], coords[1]);
+      playFlagStick();
+
+      const target = deck[idx];
+      const km = haversine(coords[1], coords[0], target.lat, target.lon);
+      lastPts = Math.round(5000 * Math.exp(-km / 1800));
+      score += lastPts;
 
       document.getElementById("score-pill").textContent = `⭐ ${score.toLocaleString("tr-TR")}`;
-      document.getElementById("popup-km").textContent = coords ? `${Math.round(km).toLocaleString("tr-TR")} km` : "Süre doldu";
+      drawTargetAndLink(target, coords, km);
+      showResultPopup(km, lastPts);
+    });
+
+    function showResultPopup(km, pts) {
+      let mood = "Uzak rotadayız";
+      if (km != null && km < 250) { mood = "Tam isabet 🎯"; spawnConfetti(); tone(784, 0.22, "sine", 0.11); }
+      else if (km != null && km < 900) { mood = "Çok yakın 🌟"; tone(659, 0.18, "sine", 0.09); }
+      else if (km != null && km < 2200) { mood = "Fena değil 👍"; tone(523, 0.16, "sine", 0.07); }
+      else { tone(330, 0.16, "triangle", 0.06); }
+
+      document.getElementById("popup-km").textContent = km != null ? `${Math.round(km).toLocaleString("tr-TR")} km` : "Süre doldu";
+      document.getElementById("popup-mood").textContent = mood;
       document.getElementById("popup-pts").textContent = `+${pts.toLocaleString("tr-TR")} puan`;
-      document.getElementById("popup-mood").textContent = km < 250 ? "Tam isabet 🎯" : km < 900 ? "Çok yakın 🌟" : "Devam 👍";
-      document.getElementById("next-btn").textContent = idx + 1 < deck.length ? "Sıradaki →" : "Sonucu Gör";
+      document.getElementById("next-btn").textContent = idx + 1 < ROUNDS ? "Sıradaki Şehir →" : "Skor Tablosunu Gör 🏆";
       document.getElementById("bottom-popup").style.display = "flex";
     }
 
-    svg.on("click", (ev) => {
-      if (locked || !deck.length) return;
-      const [mx, my] = d3.pointer(ev, gLand.node());
-      const coords = projection.invert([mx, my]);
-      if (coords) resolveGuess(coords);
-    });
+    function startGame() {
+      try {
+        reviveAudio();
+        const input = document.getElementById("name-input");
+        player = (input && input.value ? input.value.trim() : "") || "Gezgin";
+        safeSet("atlas_name", player);
+        deck = [...CITIES].sort(() => Math.random() - 0.5).slice(0, ROUNDS);
+        idx = 0; score = 0;
+        document.getElementById("score-pill").textContent = "⭐ 0";
+        document.getElementById("start-modal").classList.add("hidden");
+        document.getElementById("end-modal").classList.add("hidden");
+        document.getElementById("hud").style.display = "flex";
+        loadRound();
+      } catch (err) {
+        alert("Başlatma hatası: " + err.message);
+      }
+    }
 
-    function startRound() {
-      locked = false; gOverlay.selectAll("*").remove();
+    function loadRound() {
+      locked = false;
+      gOverlay.selectAll("*").remove();
       document.getElementById("bottom-popup").style.display = "none";
-      const t = deck[idx];
-      document.getElementById("round-tag").textContent = `TUR ${idx + 1} / ${deck.length}`;
-      document.getElementById("city-name").textContent = t.city;
-      document.getElementById("country-badge").textContent = t.country;
-      startTimer();
+      const target = deck[idx];
+      document.getElementById("round-tag").textContent = `TUR ${idx + 1} / ${ROUNDS} · TEK DOKUNUŞ`;
+      document.getElementById("city-name").textContent = target.city;
+      document.getElementById("country-badge").textContent = target.country;
+      svg.transition().duration(380).call(zoom.transform, d3.zoomIdentity);
+
+      clearInterval(timer);
+      left = SECONDS;
+      paintTimer();
+      timer = setInterval(() => {
+        left--; paintTimer();
+        if (left <= 5 && left > 0) tone(840, 0.05, "triangle", 0.055);
+        if (left <= 0) {
+          clearInterval(timer);
+          if (!locked) {
+            locked = true;
+            lastPts = 0;
+            drawTargetAndLink(deck[idx], null, null);
+            showResultPopup(null, 0);
+          }
+        }
+      }, 1000);
+    }
+
+    function paintTimer() {
+      const p = document.getElementById("timer-pill");
+      p.textContent = `⏱ ${Math.max(0, left)}s`;
+      p.classList.toggle("danger", left <= 5);
     }
 
     function finishGame() {
-      clearInterval(timerId);
-      const rows = (() => { try { return JSON.parse(localStorage.getItem(LB_KEY) || "[]"); } catch (_) { return []; } })();
-      rows.push({ name: playerName || "Gezgin", score });
-      rows.sort((a, b) => b.score - a.score);
-      try { localStorage.setItem(LB_KEY, JSON.stringify(rows.slice(0, 15))); } catch (_) {}
-      alert(`Oyun bitti! Toplam: ${score.toLocaleString("tr-TR")} puan · Ort. hata: ${Math.round(distSum / deck.length).toLocaleString("tr-TR")} km`);
       document.getElementById("hud").style.display = "none";
       document.getElementById("bottom-popup").style.display = "none";
-      renderLeaderboard();
-      document.getElementById("start-modal").classList.remove("hidden");
+      let badge = RANKS[0][1];
+      for (const [min, label] of RANKS) if (score >= min) badge = label;
+      document.getElementById("end-score").textContent = score.toLocaleString("tr-TR");
+      document.getElementById("end-badge").textContent = badge;
+
+      let list = [];
+      try { list = JSON.parse(safeGet("atlas_fun_scores") || "[]"); } catch (_) { list = []; }
+      list.unshift({ name: player, score, badge });
+      const cut = list.slice(0, 10);
+      safeSet("atlas_fun_scores", JSON.stringify(cut));
+      document.getElementById("board").innerHTML = cut.map(r =>
+        `<div class="board-row"><span>${r.name} · ${r.badge}</span><span>${Number(r.score).toLocaleString("tr-TR")}</span></div>`
+      ).join("");
+      document.getElementById("end-modal").classList.remove("hidden");
     }
 
-    document.getElementById("start-btn").addEventListener("click", () => {
-      playerName = (document.getElementById("name-input").value || "").trim();
-      deck = [...CITIES_250].sort(() => Math.random() - 0.5).slice(0, TOTAL_ROUNDS);
-      idx = 0; score = 0; distSum = 0;
-      document.getElementById("score-pill").textContent = "⭐ 0";
-      document.getElementById("start-modal").classList.add("hidden");
-      document.getElementById("hud").style.display = "flex";
-      svg.transition().duration(350).call(zoom.transform, d3.zoomIdentity);
-      startRound();
-    });
-
+    document.getElementById("name-input").value = safeGet("atlas_name");
+    document.getElementById("start-btn").addEventListener("click", startGame);
+    document.getElementById("replay-btn").addEventListener("click", startGame);
     document.getElementById("next-btn").addEventListener("click", () => {
       idx++;
-      idx < deck.length ? startRound() : finishGame();
-    });
-    document.getElementById("reset-view-btn").addEventListener("click", () => {
-      svg.transition().duration(350).call(zoom.transform, d3.zoomIdentity);
+      idx < ROUNDS ? loadRound() : finishGame();
     });
     document.getElementById("mute-btn").addEventListener("click", () => {
       muted = !muted;
       document.getElementById("mute-btn").textContent = muted ? "🔇" : "🔊";
+      if (!muted) reviveAudio();
     });
-    renderLeaderboard();
   </script>
 </body>
 </html>
